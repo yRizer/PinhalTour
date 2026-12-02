@@ -4,7 +4,6 @@ import { CarrosselImages, NavigationDots } from 'Components/carrossel';
 import { DefaultHeader } from 'Components/header';
 import * as NavigationBar from 'expo-navigation-bar';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -13,41 +12,19 @@ import { CONTENT_DATA } from './data/qrDescription';
 
 
 
+const IGREJA_IMAGES = [
+    require('../../assets/images/imagesMapMarker/IgrejaMatriz.jpg'),
+    require('../../assets/images/imagesMapMarker/PracaIndependencia.jpg'),
+    require('../../assets/images/imagesMapMarker/PalacioCafe.jpg'),
+];
+
 export default function QRDescriptionScreen() {
     const { QRCode } = useLocalSearchParams();
     // const { data: response, loading, error } = useQRData(QRCode);
     const { width: windowWidth } = useWindowDimensions();
-    const [images, setImages] = useState<any[] | undefined>(undefined);
-
-    const accessKey = 'vjn-z0cbZF4Y0tEZmxv-varFcodbAR_apBuPjKcDigQ'; // Replace with your actual Unsplash Access Key
-
-    async function getRandomUnsplashImages() {
-        try {
-            const response = await fetch(`https://api.unsplash.com/photos/random?client_id=${accessKey}&count=6&query=igreja`);
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-            const data = await response.json();
-            // When fetching multiple images, the API returns an array of image objects.
-            if (Array.isArray(data)) {
-                return data.map(image => image.urls.regular);
-            }
-            // Fallback for a single image response, although with `count`, it should be an array.
-            return data.urls.regular;
-        } catch (error) {
-            console.error("Error fetching random Unsplash image:", error);
-            return null;
-        }
-    }
-
-    useEffect(() => {
-        // Example usage:
-        getRandomUnsplashImages().then(imageUrls => {
-            if (imageUrls && Array.isArray(imageUrls)) {
-                setImages(imageUrls);
-            }
-        });
-    }, []);
+    // Fotos locais do ponto turístico. Antes vinham fotos aleatórias da API do Unsplash: dependia
+    // de internet, de uma chave exposta no código e mostrava igrejas de outros lugares.
+    const images = IGREJA_IMAGES;
 
     NavigationBar.setVisibilityAsync('hidden')
 

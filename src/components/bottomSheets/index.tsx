@@ -1,7 +1,8 @@
 import { RightIconButton } from "@/src/components/buttons";
 import { rootColors, rootTexts } from "@/src/styles/styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Dimensions, Image, Linking, Text, View } from "react-native";
+import { useEffect } from "react";
+import { Dimensions, Image, Linking, Platform, Text, View } from "react-native";
 import { Gesture, GestureDetector, ScrollView } from "react-native-gesture-handler";
 import Animated, { SlideInDown, SlideOutDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -129,7 +130,16 @@ export function SheetUp(
     
     var SheetHeight = DIMENSIONS.height - SafeAreaInsets.top - 100 + SheetOverDrag;
 
-    const offset = useSharedValue(0);
+    // Na web o SlideInDown vira uma animação CSS que sobrescreve o translateY do sheet: ele subia
+    // até o topo e depois pulava para a posição certa ("piscava"). Lá a entrada é feita pelo offset.
+    const isWeb = Platform.OS === 'web';
+    const offset = useSharedValue(isWeb ? DIMENSIONS.height : 0);
+
+    useEffect(() => {
+        if (isWeb) {
+            offset.value = withSpring(0, { damping: 18, stiffness: 120 });
+        }
+    }, []);
 
     const pan = Gesture.Pan()
         .onChange(function (event) {
@@ -344,8 +354,8 @@ export function SheetUp(
             <GestureDetector gesture={composed}>
                 <Animated.View
                     style={[styles.container, { height: SheetHeight }, translateY]}
-                    entering={SlideInDown.springify(100).damping(5)}
-                    exiting={SlideOutDown}>
+                    entering={isWeb ? undefined : SlideInDown.springify(100).damping(5)}
+                    exiting={isWeb ? undefined : SlideOutDown}>
                     <View style={styles.dragIcon} />
                     {description && (<Text style={styles.textDescription}>{description}</Text>)}
                     {mapsData &&

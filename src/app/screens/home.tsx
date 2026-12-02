@@ -2,7 +2,7 @@ import { MainHeader } from '@/src/components/header';
 import { rootColors, rootStyles, rootTexts } from '@/src/styles/styles';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -41,10 +41,12 @@ export default function HomeScreen() {
   function renderItemEvento(evento: any) {
 
     const height = useSharedValue(0);
+    // altura real do conteúdo (descrição + botões), em vez de 150 fixo que cortava os botões
+    const [contentHeight, setContentHeight] = useState(0);
 
     useEffect(() => {
-      height.value = withTiming(selectedEventoId === evento.id ? 150 : 0, { duration: 300 });
-    }, [selectedEventoId]);
+      height.value = withTiming(selectedEventoId === evento.id ? contentHeight : 0, { duration: 300 });
+    }, [selectedEventoId, contentHeight]);
 
     var animatedHeight = useAnimatedStyle(() => {
       return {
@@ -69,8 +71,11 @@ export default function HomeScreen() {
 
         { selectedEventoId === evento.id &&
           <Animated.View style={[{ overflow: 'hidden' }, animatedHeight]}>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 0 }}
+              onLayout={(e) => setContentHeight(Math.ceil(e.nativeEvent.layout.height))}>
             <Text style={[rootTexts.text, { marginTop: 12, color: rootColors.marrom, opacity: 0.8 }]}>  {evento.descricao}</Text>
-            <View style={{ width: '100%', marginTop: 18, flexDirection: 'row', justifyContent: 'flex-start', gap: 12 }}>
+            {/* flexWrap: em telas estreitas o último botão desce de linha em vez de ser cortado */}
+            <View style={{ width: '100%', marginTop: 18, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: 12 }}>
               <RightIconButton
                 text='Localização'
                 rightIcon='google-maps'
@@ -107,6 +112,7 @@ export default function HomeScreen() {
                 borderRadius={8}
                 onPress={function (){setSelectedEventoId(null)}}
               />
+            </View>
             </View>
           </Animated.View>
         }
