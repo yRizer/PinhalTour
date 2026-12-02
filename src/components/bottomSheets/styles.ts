@@ -17,6 +17,10 @@ export const styles = StyleSheet.create({
         shadowRadius: 3.84,
         elevation: 10,
     },
+    dragArea: {
+        paddingVertical: 16,
+        alignItems: 'center',
+    },
     dragIcon: {
         alignSelf: 'center',
         marginTop: 16,
