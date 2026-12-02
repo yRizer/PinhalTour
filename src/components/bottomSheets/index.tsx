@@ -2,7 +2,7 @@ import { RightIconButton } from "@/src/components/buttons";
 import { rootColors, rootTexts } from "@/src/styles/styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect } from "react";
-import { Dimensions, Image, Linking, Platform, Text, View } from "react-native";
+import { Dimensions, Image, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector, ScrollView } from "react-native-gesture-handler";
 import Animated, { SlideInDown, SlideOutDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -128,7 +128,10 @@ export function SheetUp(
         SetPosY = DIMENSIONS.height * (SetPosY / 100);
     }
     
-    var SheetHeight = DIMENSIONS.height - SafeAreaInsets.top - 100 + SheetOverDrag;
+    // A ficha fica presa no rodapé e cresce ao expandir (antes tinha altura fixa e subia por
+    // translateY: expandida, sobrava um vão embaixo com o fundo aparecendo). A altura é calculada
+    // pelo espaço da tela que a contém, medido abaixo.
+    const parentHeight = useSharedValue(DIMENSIONS.height);
 
     // Na web o SlideInDown vira uma animação CSS que sobrescreve o translateY do sheet: ele subia
     // até o topo e depois pulava para a posição certa ("piscava"). Lá a entrada é feita pelo offset.
@@ -170,8 +173,13 @@ export function SheetUp(
     const native = Gesture.Native();
     const composed = Gesture.Simultaneous(pan, native);
 
+    // botão flutuante acompanha o topo da ficha
     const translateY = useAnimatedStyle(() => ({
         transform: [{ translateY: SetPosY + offset.value }],
+    }))
+
+    const sheetHeight = useAnimatedStyle(() => ({
+        height: Math.max(0, parentHeight.value - SetPosY - offset.value),
     }))
 
     const openMap = async () => {
@@ -344,6 +352,32 @@ export function SheetUp(
         )
     }
     
+    const sheet = (
+        <Animated.View
+            style={[styles.container, { top: 'auto', bottom: 0 }, sheetHeight]}
+            entering={isWeb ? undefined : SlideInDown.springify(100).damping(5)}
+            exiting={isWeb ? undefined : SlideOutDown}>
+            {isWeb ? (
+                // No navegador o arraste fica só na alça: com o toque na ficha inteira, o navegador
+                // assumia o gesto (rolagem), cancelava o arraste e a ficha travava e fechava sozinha.
+                <GestureDetector gesture={pan}>
+                    <View style={[styles.dragArea, { touchAction: 'none', cursor: 'grab' } as any]}>
+                        <View style={[styles.dragIcon, { marginTop: 0, marginBottom: 0 }]} />
+                    </View>
+                </GestureDetector>
+            ) : (
+                <View style={styles.dragIcon} />
+            )}
+            {description && (<Text style={styles.textDescription}>{description}</Text>)}
+            {mapsData &&
+                selectedMapsData({ mapsData })
+            }
+            {content &&
+                assembleContent(content)
+            }
+        </Animated.View>
+    );
+
     return (
         <>
             {floatingButton && (
@@ -351,21 +385,9 @@ export function SheetUp(
                     {floatingButton}
                 </Animated.View>
             )}
-            <GestureDetector gesture={composed}>
-                <Animated.View
-                    style={[styles.container, { height: SheetHeight }, translateY]}
-                    entering={isWeb ? undefined : SlideInDown.springify(100).damping(5)}
-                    exiting={isWeb ? undefined : SlideOutDown}>
-                    <View style={styles.dragIcon} />
-                    {description && (<Text style={styles.textDescription}>{description}</Text>)}
-                    {mapsData &&
-                        selectedMapsData({ mapsData })
-                    }
-                    {content &&
-                        assembleContent(content)
-                    }
-                </Animated.View>
-            </GestureDetector >
+            <View style={StyleSheet.absoluteFill} pointerEvents="none"
+                onLayout={(e) => { parentHeight.value = e.nativeEvent.layout.height }} />
+            {isWeb ? sheet : <GestureDetector gesture={composed}>{sheet}</GestureDetector>}
         </>
     );
 }

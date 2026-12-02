@@ -6,7 +6,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -97,6 +97,12 @@ export default function QRScannerScreen() {
       <View style={styles.disfocusOverlay} pointerEvents='none'>
         <View style={styles.focusArea} />
       </View>
+      {/* Na versão web (ex.: computador sem câmera), atalho para ver um ponto como se o QR tivesse sido lido */}
+      {Platform.OS === 'web' && (
+        <Pressable style={styles.demoButton} onPress={() => handleQRCodeScanned('QR001')}>
+          <Text style={styles.demoButtonText}>Sem câmera? Ver a Igreja Matriz</Text>
+        </Pressable>
+      )}
       <InvalidQRCodeModal visible={modalInvalidQRCode} onClose={() => {
         setModalInvalidQRCode(false)
         qrCodeLock.current = false
@@ -125,6 +131,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 20,
     paddingVertical: 12,
+  },
+  demoButton: {
+    position: 'absolute',
+    bottom: 130,
+    alignSelf: 'center',
+    backgroundColor: rootColors.branco,
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    zIndex: 2,
+  },
+  demoButtonText: {
+    color: rootColors.marrom,
+    fontWeight: '600',
   },
   permissionButtonText: {
     color: rootColors.branco,
