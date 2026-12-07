@@ -237,7 +237,7 @@ export function SheetUp(
             }
         })
 
-        return (<ScrollView contentContainerStyle={styles.contentContainer}>
+        return (<ScrollView contentContainerStyle={styles.contentContainer} showsVerticalScrollIndicator={false}>
             {contentComponents}
         </ScrollView>
         );
@@ -278,7 +278,7 @@ export function SheetUp(
 
         return (
             mapsData &&
-            <ScrollView style={styles.placeDescriptionContainer}>
+            <ScrollView style={styles.placeDescriptionContainer} showsVerticalScrollIndicator={false}>
                 <View style={{ gap: 10 }}>
                     <Text style={rootTexts.title}>{mapsData.titulo}</Text>
                     <View style={styles.placeHeaderContainer}>
