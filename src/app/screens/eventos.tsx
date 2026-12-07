@@ -11,9 +11,25 @@ import Animated, {
 } from 'react-native-reanimated';
 import { EVENTOS_EXEMPLO } from '../data/eventos';
 
+const MESES_ABREV = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+/** Data de um evento: os exemplos trazem dia e mês abreviado, no ano corrente. */
+function dataDoEvento(evento: { dia: number; mes: string }) {
+  return new Date(new Date().getFullYear(), MESES_ABREV.indexOf(evento.mes.toUpperCase()), evento.dia);
+}
+
+/** Abre no mês do próximo evento (ou do mais recente, se todos já passaram); sem eventos, no mês atual. */
+function mesInicial() {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const datas = EVENTOS_EXEMPLO.map(dataDoEvento).sort((a, b) => a.getTime() - b.getTime());
+  const alvo = datas.find((d) => d >= hoje) ?? datas[datas.length - 1] ?? hoje;
+  return new Date(alvo.getFullYear(), alvo.getMonth(), 1);
+}
+
 export default function EventosScreen() {
   const opacity = useSharedValue(0);
-  const [mesAtual, setMesAtual] = useState(new Date());
+  const [mesAtual, setMesAtual] = useState(mesInicial);
   const [dataSelecionada, setDataSelecionada] = useState<number | null>(null);
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -86,6 +102,20 @@ export default function EventosScreen() {
   };
 
   const diasCalendario = gerarDiasCalendario();
+  const hoje = new Date();
+  // dias do mês mostrado que têm evento
+  const diasComEvento = new Set(
+    EVENTOS_EXEMPLO.map(dataDoEvento)
+      .filter((d) => d.getFullYear() === mesAtual.getFullYear() && d.getMonth() === mesAtual.getMonth())
+      .map((d) => d.getDate())
+  );
+
+  // tocar num evento leva o calendário ao dia dele
+  const irParaEvento = (evento: { dia: number; mes: string }) => {
+    const data = dataDoEvento(evento);
+    setMesAtual(new Date(data.getFullYear(), data.getMonth(), 1));
+    setDataSelecionada(data.getDate());
+  };
   const nomesMeses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
                        'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   const diasSemana = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
@@ -94,7 +124,8 @@ export default function EventosScreen() {
     <Animated.View style={[rootStyles.container, animatedStyle]}>
       <MainHeader />
       
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollConteudo}>
         {/* Calendário */}
         <View style={styles.calendarioContainer}>
           {/* Cabeçalho do calendário */}
@@ -124,28 +155,36 @@ export default function EventosScreen() {
           {/* Grade do calendário */}
           <View style={styles.gradeCalendario}>
             {diasCalendario.map((item, index) => {
-              const isDiaAtual = item.dia === mesAtual.getDate() && item.mesAtual;
+              const isDiaAtual = item.mesAtual && item.dia === hoje.getDate()
+                && mesAtual.getMonth() === hoje.getMonth() && mesAtual.getFullYear() === hoje.getFullYear();
               const isSelecionado = item.dia === dataSelecionada && item.mesAtual;
+              const temEvento = item.mesAtual && diasComEvento.has(item.dia);
               
               return (
                 <Pressable
                   key={index}
                   style={[
                     styles.diaCell,
+                    temEvento && styles.diaEventoCell,
                     isDiaAtual && styles.diaAtualCell,
                     isSelecionado && styles.diaSelecionadoCell,
                   ]}
                   onPress={() => item.mesAtual && setDataSelecionada(item.dia)}
+                  accessibilityLabel={temEvento ? `${item.dia}, tem evento` : undefined}
                 >
                   <Text
                     style={[
                       styles.diaTexto,
                       !item.mesAtual && styles.diaOutroMes,
+                      temEvento && styles.diaTextoEvento,
                       (isDiaAtual || isSelecionado) && styles.diaTextoDestaque,
                     ]}
                   >
                     {item.dia}
                   </Text>
+                  {temEvento && (
+                    <View style={[styles.marcaEvento, (isDiaAtual || isSelecionado) && styles.marcaEventoDestaque]} />
+                  )}
                 </Pressable>
               );
             })}
@@ -157,7 +196,7 @@ export default function EventosScreen() {
           <Text style={styles.proximosEventosTitulo}>Próximos Eventos</Text>
           
           {EVENTOS_EXEMPLO.map((evento) => (
-            <Pressable key={evento.id} style={styles.eventoCard}>
+            <Pressable key={evento.id} style={styles.eventoCard} onPress={() => irParaEvento(evento)}>
               <View style={styles.eventoData}>
                 <Text style={styles.eventoDia}>{evento.dia}</Text>
                 <Text style={styles.eventoMes}>{evento.mes}</Text>
@@ -179,6 +218,10 @@ export default function EventosScreen() {
 const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
+  },
+  // espaço da barra de abas (80 de altura + 20 do rodapé) e do botão do QR, para o último evento não ficar atrás dela
+  scrollConteudo: {
+    paddingBottom: 120,
   },
   calendarioContainer: {
     backgroundColor: rootColors.branco,
@@ -237,6 +280,25 @@ const styles = StyleSheet.create({
   },
   diaSelecionadoCell: {
     backgroundColor: '#D4C4B0',
+  },
+  // dia com evento: fundo claro do vinho e um ponto embaixo do número
+  diaEventoCell: {
+    backgroundColor: 'rgba(140, 59, 74, 0.12)',
+  },
+  diaTextoEvento: {
+    color: rootColors.vinho,
+    fontWeight: '700',
+  },
+  marcaEvento: {
+    position: 'absolute',
+    bottom: 7,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: rootColors.vinho,
+  },
+  marcaEventoDestaque: {
+    backgroundColor: rootColors.branco,
   },
   diaTexto: {
     fontSize: 16,
